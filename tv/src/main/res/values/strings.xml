@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">My TV</string>
+    <string name="accessibility_service_description">Allows remote control of the TV via Wi-Fi from the MyTV mobile app.</string>
+</resources>
