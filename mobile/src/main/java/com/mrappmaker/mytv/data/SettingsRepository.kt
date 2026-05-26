@@ -20,4 +20,18 @@ class SettingsRepository @Inject constructor(
     fun saveTvIp(ip: String) {
         prefs.edit { putString("tv_ip", ip) }
     }
+
+    fun getWebsites(): List<WebsiteEntry> {
+        val raw = prefs.getString("websites", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return raw.split("###").mapNotNull {
+            val parts = it.split("|||")
+            if (parts.size == 2) WebsiteEntry(parts[0], parts[1]) else null
+        }
+    }
+
+    fun saveWebsites(list: List<WebsiteEntry>) {
+        val serialized = list.joinToString("###") { "${it.title}|||${it.url}" }
+        prefs.edit { putString("websites", serialized) }
+    }
 }

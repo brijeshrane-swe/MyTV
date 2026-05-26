@@ -39,6 +39,9 @@ class UdpCommandService : Service() {
 
     sealed class RemoteCommand {
         data class AddLink(val title: String, val url: String) : RemoteCommand()
+        data class DeleteLink(val url: String) : RemoteCommand()
+        data class EditLink(val oldUrl: String, val newTitle: String, val newUrl: String) : RemoteCommand()
+        data class OpenLink(val url: String) : RemoteCommand()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -89,6 +92,29 @@ class UdpCommandService : Service() {
                         _remoteCommands.tryEmit(RemoteCommand.AddLink(title, url))
                     } else {
                         Log.w(TAG, "ADD_LINK: insufficient parts (${parts.size})")
+                    }
+                }
+                "DELETE_LINK" -> {
+                    if (parts.size >= 2) {
+                        val url = parts[1]
+                        Log.i(TAG, "Received DELETE_LINK: url=$url")
+                        _remoteCommands.tryEmit(RemoteCommand.DeleteLink(url))
+                    }
+                }
+                "EDIT_LINK" -> {
+                    if (parts.size >= 4) {
+                        val oldUrl = parts[1]
+                        val newTitle = parts[2]
+                        val newUrl = parts[3]
+                        Log.i(TAG, "Received EDIT_LINK: oldUrl=$oldUrl, newTitle=$newTitle, newUrl=$newUrl")
+                        _remoteCommands.tryEmit(RemoteCommand.EditLink(oldUrl, newTitle, newUrl))
+                    }
+                }
+                "OPEN_LINK" -> {
+                    if (parts.size >= 2) {
+                        val url = parts[1]
+                        Log.i(TAG, "Received OPEN_LINK: url=$url")
+                        _remoteCommands.tryEmit(RemoteCommand.OpenLink(url))
                     }
                 }
                 else -> {

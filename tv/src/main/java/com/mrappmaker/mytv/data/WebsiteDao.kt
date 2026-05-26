@@ -13,4 +13,10 @@ interface WebsiteDao {
 
     @Delete
     suspend fun delete(entry: WebsiteEntry)
+
+    @Query("DELETE FROM website_entries WHERE url = :url")
+    suspend fun deleteByUrl(url: String)
+
+    @Query("UPDATE website_entries SET title = :newTitle, url = :newUrl WHERE url = :oldUrl")
+    suspend fun updateByUrl(oldUrl: String, newTitle: String, newUrl: String)
 }

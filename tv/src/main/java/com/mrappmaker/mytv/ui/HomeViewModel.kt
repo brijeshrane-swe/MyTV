@@ -34,4 +34,16 @@ class HomeViewModel @Inject constructor(
             websiteDao.delete(entry)
         }
     }
+
+    fun deleteWebsiteByUrl(url: String) {
+        viewModelScope.launch {
+            websiteDao.deleteByUrl(url)
+        }
+    }
+
+    fun editWebsiteByUrl(oldUrl: String, newTitle: String, newUrl: String) {
+        viewModelScope.launch {
+            websiteDao.updateByUrl(oldUrl, newTitle, newUrl)
+        }
+    }
 }

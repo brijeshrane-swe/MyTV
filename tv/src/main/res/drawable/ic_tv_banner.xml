@@ -1,0 +1,72 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    
+    <!-- Background Gradient -->
+    <path
+        android:pathData="M0,0 h320 v180 h-320 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="160"
+                android:startY="0"
+                android:endX="160"
+                android:endY="180"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF07050C" />
+                <item android:offset="1.0" android:color="#FF100D1E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glowing Background Circle -->
+    <path
+        android:pathData="M160,90 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="160"
+                android:startY="40"
+                android:endX="160"
+                android:endY="140"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#3300FFCC" />
+                <item android:offset="1.0" android:color="#119933FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Sleek Outer Ring -->
+    <path
+        android:strokeWidth="2.5"
+        android:strokeColor="#FF00FFCC"
+        android:pathData="M160,90 m-55,0 a55,55 0 1,1 110,0 a55,55 0 1,1 -110,0" />
+
+    <!-- TV Screen Outline (Expressive Design) -->
+    <path
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M135,72 h50 a8,8 0 0 1 8,8 v24 a8,8 0 0 1 -8,8 h-50 a8,8 0 0 1 -8,-8 v-24 a8,8 0 0 1 8,-8 Z" />
+
+    <!-- TV Stand -->
+    <path
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:pathData="M150,112 l-5,8 h30 l-5,-8" />
+
+    <!-- Glowing TV Screen Indicator -->
+    <path
+        android:fillColor="#FF00FFCC"
+        android:pathData="M160,90 m-6,0 a6,6 0 1,1 12,0 a6,6 0 1,1 -12,0" />
+
+    <!-- TV Antennas -->
+    <path
+        android:strokeWidth="2.5"
+        android:strokeColor="#FF9933FF"
+        android:strokeLineCap="round"
+        android:pathData="M150,72 l-12,-14 M170,72 l12,-14" />
+</vector>

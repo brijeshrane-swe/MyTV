@@ -6,12 +6,15 @@ import com.mrappmaker.mytv.NetworkRemoteController
 import com.mrappmaker.mytv.SensorFusionProcessor
 import com.mrappmaker.mytv.data.SettingsRepository
 import com.mrappmaker.mytv.data.UdpService
+import com.mrappmaker.mytv.data.WebsiteEntry
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import javax.inject.Inject
 
 data class RemoteUiState(
@@ -20,15 +23,10 @@ data class RemoteUiState(
     val url: String = "www.google.com",
     val isTrackpadMode: Boolean = true,
     val isMouseActive: Boolean = false,
-    val connectionState: ConnectionState = ConnectionState.CONNECTED
+    val websites: List<WebsiteEntry> = emptyList(),
+    val isScrollActive: Boolean = false,
+    val currentScreen: String = "remote" // "remote" or "settings"
 )
-
-enum class ConnectionState {
-    DISCONNECTED,
-    REGISTERING,
-    WAITING_CONNECTION,
-    CONNECTED
-}
 
 @HiltViewModel
 class RemoteViewModel @Inject constructor(
@@ -41,9 +39,15 @@ class RemoteViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RemoteUiState())
     val uiState: StateFlow<RemoteUiState> = _uiState.asStateFlow()
 
+    private var statusSocket: DatagramSocket? = null
+
     init {
         val ip = settingsRepository.getTvIp()
-        _uiState.value = _uiState.value.copy(tvIp = ip)
+        val websites = settingsRepository.getWebsites()
+        _uiState.value = _uiState.value.copy(
+            tvIp = ip,
+            websites = websites
+        )
         
         sensorFusionProcessor.listener = object : SensorFusionProcessor.Listener {
             override fun onMouseDelta(dx: Int, dy: Int) {
@@ -52,8 +56,44 @@ class RemoteViewModel @Inject constructor(
                 }
             }
         }
+
+        startStatusListener()
+        pingTv()
     }
-    
+
+    private fun startStatusListener() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                statusSocket = DatagramSocket(9092)
+                val buffer = ByteArray(1024)
+                while (true) {
+                    val packet = DatagramPacket(buffer, buffer.size)
+                    statusSocket?.receive(packet)
+                    val msg = String(packet.data, 0, packet.length).trim()
+                    if (msg.startsWith("STATUS:SCROLL_ACTIVE=")) {
+                        val active = msg.removePrefix("STATUS:SCROLL_ACTIVE=").toBoolean()
+                        _uiState.value = _uiState.value.copy(isScrollActive = active)
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun pingTv() {
+        viewModelScope.launch {
+            networkRemoteController.sendCommand(_uiState.value.tvIp, "PING")
+        }
+    }
+
+    fun navigateTo(screen: String) {
+        _uiState.value = _uiState.value.copy(currentScreen = screen)
+        if (screen == "remote") {
+            pingTv()
+        }
+    }
+
     fun getIpOctets(): List<String> {
         val ip = _uiState.value.tvIp
         val octets = ip.split(".")
@@ -78,10 +118,53 @@ class RemoteViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(url = url)
     }
 
-    fun sendLink() {
-        val state = _uiState.value
+    fun addLocalWebsite(title: String, url: String) {
+        val list = _uiState.value.websites.toMutableList()
+        val finalUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+        val entry = WebsiteEntry(title, finalUrl)
+        
+        // Avoid duplicate URLs
+        list.removeAll { it.url == finalUrl }
+        list.add(0, entry)
+        
+        _uiState.value = _uiState.value.copy(websites = list)
+        settingsRepository.saveWebsites(list)
+        
         viewModelScope.launch {
-            udpService.sendAddLink(state.tvIp, state.title, state.url)
+            udpService.sendAddLink(_uiState.value.tvIp, title, finalUrl)
+        }
+    }
+
+    fun deleteLocalWebsite(entry: WebsiteEntry) {
+        val list = _uiState.value.websites.toMutableList()
+        list.remove(entry)
+        _uiState.value = _uiState.value.copy(websites = list)
+        settingsRepository.saveWebsites(list)
+        
+        viewModelScope.launch {
+            udpService.sendDeleteLink(_uiState.value.tvIp, entry.url)
+        }
+    }
+
+    fun editLocalWebsite(oldEntry: WebsiteEntry, newTitle: String, newUrl: String) {
+        val list = _uiState.value.websites.toMutableList()
+        val index = list.indexOf(oldEntry)
+        if (index != -1) {
+            val finalNewUrl = if (newUrl.startsWith("http://") || newUrl.startsWith("https://")) newUrl else "https://$newUrl"
+            val newEntry = WebsiteEntry(newTitle, finalNewUrl)
+            list[index] = newEntry
+            _uiState.value = _uiState.value.copy(websites = list)
+            settingsRepository.saveWebsites(list)
+            
+            viewModelScope.launch {
+                udpService.sendEditLink(_uiState.value.tvIp, oldEntry.url, newTitle, finalNewUrl)
+            }
+        }
+    }
+
+    fun openWebsiteOnTv(url: String) {
+        viewModelScope.launch {
+            udpService.sendOpenLink(_uiState.value.tvIp, url)
         }
     }
 
@@ -140,5 +223,8 @@ class RemoteViewModel @Inject constructor(
         super.onCleared()
         sensorFusionProcessor.stop()
         sensorFusionProcessor.listener = null
+        try {
+            statusSocket?.close()
+        } catch (e: Exception) {}
     }
 }
